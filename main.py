@@ -1,5 +1,6 @@
 #main.py
 #COSC 450 Final Project Python by Annie Martz
+from time import perf_counter
 
 from network import network, weights, heuristic
 from BFS import bfs
@@ -13,31 +14,58 @@ goal = input("Enter the destination computer: ").upper()
 if start not in network or goal not in network:
     print("Invalid computer name.")
 else:
-    print("\nChoose a Search Algorithm to use:")
-    print("A. Breadth-First Search (BFS)")
-    print("B. Depth-First Search (DFS)")
-    print("C. Dijkstra's Algorithm")
-    print("D. Greedy Best-First Search")
+    algorithms = [
+        ("BFS", lambda: bfs(network, start, goal)), ("DFS", lambda: dfs(network, start, goal)),
+        ("Dijkstra", lambda: dijkstra(network, weights, start, goal)),
+        ("Greedy", lambda: greedy(network, heuristic, start, goal))
+    ]
 
-    choice = input("Enter your algorithm (A-D):").upper()
+    print(f"\nComparing routes from {start} to {goal}\n")
 
-    total_cost = None
+    print(
+        f"{'Algorithm':<12}"
+        f"{'Route':<25}"
+        f"{'Path Length':<15}"
+        f"{'Nodes Explored':<17}"
+        f"{'Time (ms)':<12}"
+        f"{'Cost (ms)':<12}"
+    )
+    print("-" * 93)
 
-    if choice == "A":
-        path, explored = bfs(network, start, goal)
-    elif choice == "B":
-        path, explored = dfs(network, start, goal)
-    elif choice == "C":
-        path, explored, total_cost = dijkstra(network, weights, start, goal)
-    elif choice == "D":
-        path, explored = greedy(network, heuristic, start, goal)
+    for name, run_algorithm in algorithms:
+        start_time = perf_counter()
+        result = run_algorithm()
+        end_time = perf_counter()
 
-    if path is None:
-        print("No route found.")
-    else:
-        print("Route:", " -> ".join(path))
-        print("Path length:", len(path) - 1, "edges")
-        print("Nodes explored:", explored)
+        if name == "Dijkstra":
+            path, explored, cost = result
+        elif name == "Greedy":
+            path, explored = result
+            cost = sum(weights[path[i]][path[i + 1]]
+            for i in range(len(path) - 1)
+            ) if path else None
+        else:
+            path, explored = result
+            cost = sum(weights[path[i]][path[i + 1]]
+            for i in range(len(path) - 1)
+            ) if path else None
 
-        if total_cost is not None:
-            print("Total latency cost:", total_cost, "ms")
+        elapsed_ms = (end_time - start_time) * 1000
+
+        if path:
+            route = " -> ".join(path)
+            path_length = len(path) - 1
+            cost_display = f"{cost}" if cost is not None else "N/A"
+        else:
+            route = "No route"
+            path_length = "N/A"
+            cost_display = "N/A"
+
+        print(
+            f"{name:<12}"
+            f"{route:<25}"
+            f"{str(path_length):<15}"
+            f"{explored:<17}"
+            f"{elapsed_ms:<12.4f}"
+            f"{cost_display:<12}"
+        )
